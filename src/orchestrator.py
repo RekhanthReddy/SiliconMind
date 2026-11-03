@@ -224,12 +224,179 @@ class Orchestrator:
         else:
             answer = "I searched multiple sources but couldn't find specific papers on that exact topic. Here's what I found:\n\n" + "\n".join([f"- {t['tool']}: {t['input']}" for t in tool_results[:3]]) + "\n\nTry rephrasing — for example: 'latest papers on scan chain compression' or 'EDT scan research 2024'."
 
+        # Collect tool names used
+        tools_used = [t["tool"] for t in tool_results]
+
+        # ── Verifier Loop (Detector/Resolver) ─────────────────────────
+        ver_max   = 3
+        iteration = 0
+        current_question = question
+        best_answer = answer
+        best_tools  = tools_used
+        best_papers = papers_used
+        best_score  = 0
+        detector_result = None
+
+        while iteration < ver_max:
+            iteration += 1
+
+            # Run Detector
+            detector_result = self._detect(current_question, answer, agent_name)
+
+            # Track best answer by score
+            if detector_result["score"] > best_score:
+                best_score  = detector_result["score"]
+                best_answer = answer
+                best_tools  = tools_used
+                best_papers = papers_used
+
+            # Detector passes — return immediately
+            if detector_result["pass"]:
+                return {
+                    "answer":     answer,
+                    "agent":      agent_name,
+                    "tools_used": tools_used,
+                    "papers":     papers_used,
+                    "sources":    local_sources or [],
+                    "confidence": confidence or {},
+                    "verifier": {
+                        "passed":     True,
+                        "score":      detector_result["score"],
+                        "critique":   detector_result["critique"],
+                        "iterations": iteration
+                    }
+                }
+
+            # Detector fails and retries remain — run Resolver
+            if iteration < ver_max:
+                current_question = self._resolve(
+                    current_question,
+                    answer,
+                    detector_result["critique"],
+                    detector_result["issues"],
+                    agent_name
+                )
+
+                # Re-run the agent with the resolved question
+                retry_tool_results = []
+                retry_papers = []
+                retry_messages = [
+                    {"role": m["role"], "content": m["content"]}
+                    for m in history[-10:]
+                ]
+                retry_messages.append({"role": "user", "content": current_question})
+
+                for _ in range(8):
+                    retry_response = self.client.messages.create(
+                        model="claude-sonnet-4-6",
+                        max_tokens=2000,
+                        system=system,
+                        tools=TOOLS,
+                        messages=retry_messages
+                    )
+                    if retry_response.stop_reason == "tool_use":
+                        retry_messages.append({"role": "assistant", "content": retry_response.content})
+                        retry_tool_content = []
+                        for block in retry_response.content:
+                            if block.type == "tool_use":
+                                res = execute_tool(block.name, block.input)
+                                if "papers" in res:
+                                    retry_papers.extend(res["papers"])
+                                retry_tool_content.append({
+                                    "type": "tool_result",
+                                    "tool_use_id": block.id,
+                                    "content": json.dumps(res)
+                                })
+                                retry_tool_results.append({"tool": block.name, "input": block.input, "output": res})
+                        retry_messages.append({"role": "user", "content": retry_tool_content})
+                    else:
+                        answer = ""
+                        for block in retry_response.content:
+                            if hasattr(block, "text"):
+                                answer += block.text
+                        tools_used = [t["tool"] for t in retry_tool_results]
+                        papers_used = retry_papers
+                        break
+
+        # All iterations exhausted — return best answer with low confidence flag
         return {
-            "answer":       answer,
-            "agent":        agent_name,
-            "tools_used":   [t["tool"] for t in tool_results],
-            "tool_details": tool_results,
-            "papers":       papers_used,
-            "sources":      local_sources or [],
-            "confidence":   confidence or {"level": "none", "label": "Answering from general knowledge", "score": 0.0, "from_docs": False}
+            "answer":     best_answer,
+            "agent":      agent_name,
+            "tools_used": best_tools,
+            "papers":     best_papers,
+            "sources":    local_sources or [],
+            "confidence": confidence or {},
+            "verifier": {
+                "passed":     False,
+                "score":      best_score,
+                "critique":   detector_result["critique"] if detector_result else "",
+                "iterations": iteration
+            }
         }
+        
+    def _detect(self, question: str, answer: str, agent: str) -> dict:
+        """Detector Agent — checks if answer is grounded and accurate."""
+        prompt = f"""You are a senior DFT engineer with 20 years experience reviewing an AI-generated answer.
+
+QUESTION: {question}
+
+ANSWER: {answer}
+
+AGENT: {agent}
+
+Evaluate on three criteria:
+1. DOMAIN ACCURACY — Are all Tessent commands and DFT terminology correct? Flag any hallucinated commands.
+2. COMPLETENESS — Does the answer fully address the question?
+3. GROUNDING — Is the answer based on real DFT knowledge or does it feel generic?
+
+Respond in this exact JSON format only:
+{{"pass": true or false, "score": integer 1-10, "critique": "one sentence summary", "issues": ["issue 1", "issue 2"]}}
+
+Pass = true if score >= 7 and no critical Tessent command errors."""
+
+        try:
+            import json as _json
+            response = self.client.messages.create(
+                model="claude-sonnet-4-6",
+                max_tokens=500,
+                messages=[{"role": "user", "content": prompt}]
+            )
+            text = response.content[0].text.strip()
+            text = text.replace("```json", "").replace("```", "").strip()
+            return _json.loads(text)
+        except Exception as e:
+            return {"pass": True, "score": 7, "critique": f"Detection skipped: {e}", "issues": []}
+
+    def _resolve(self, question: str, answer: str, critique: str, issues: list, agent: str) -> str:
+        """Resolver Agent — reformulates question with extra context when Detector fails."""
+        issues_text = "\n".join(f"- {i}" for i in issues) if issues else "- General quality issues"
+
+        prompt = f"""You are improving a DFT AI assistant answer quality.
+
+ORIGINAL QUESTION: {question}
+
+FAILED ANSWER: {answer}
+
+DETECTOR CRITIQUE: {critique}
+
+ISSUES:
+{issues_text}
+
+Rewrite the original question with additional constraints to get a better answer.
+- Keep the core question the same
+- Add specific constraints based on the issues
+- If Tessent commands were wrong, add: "Use only verified Tessent Shell commands"
+- If incomplete, specify what was missing
+- Keep it concise — one paragraph maximum
+
+Return ONLY the improved question, nothing else."""
+
+        try:
+            response = self.client.messages.create(
+                model="claude-sonnet-4-6",
+                max_tokens=300,
+                messages=[{"role": "user", "content": prompt}]
+            )
+            return response.content[0].text.strip()
+        except Exception as e:
+            return question

@@ -257,6 +257,18 @@ def render_assistant_msg(msg, idx):
         icon  = icons.get(conf["level"], "⚪")
         st.markdown(f'<span class="{conf_css}">{icon} {conf["label"]}</span>',
                     unsafe_allow_html=True)
+    # Verifier loop badge
+    verifier = msg.get("verifier", {})
+    if verifier:
+        icon  = "✅" if verifier.get("passed") else "⚠️"
+        iters = verifier.get("iterations", 1)
+        score = verifier.get("score", 0)
+        st.markdown(
+            f'<span style="background:#f0f2f6;border:1px solid #dee2e6;'
+            f'padding:4px 10px;border-radius:8px;font-size:12px;color:#495057;">'
+            f'{icon} Verifier: score {score}/10 · {iters} iteration(s)</span>',
+            unsafe_allow_html=True
+    )
 
     # Answer
     answer = msg["content"]
@@ -368,7 +380,8 @@ if prompt:
             "tools_used": result.get("tools_used", []),
             "papers":     result.get("papers", []),
             "sources":    result.get("sources", []),
-            "confidence": result.get("confidence", {})
+            "confidence": result.get("confidence", {}),
+            "verifier":   result.get("verifier", {})
         }
         render_assistant_msg(new_msg, len(st.session_state.messages))
         st.session_state.messages.append(new_msg)
