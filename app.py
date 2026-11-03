@@ -107,11 +107,30 @@ CONF_CSS = {"high":"conf-high","medium":"conf-medium","low":"conf-low","none":"c
 
 # ── Header ────────────────────────────────────────────────────────
 st.markdown("""
-<div class="main-header">
-    <h2 style="margin:0;font-size:1.6rem;">🔬 SiliconMind v2.0</h2>
-    <p style="margin:4px 0 0;opacity:0.85;font-size:0.9rem;">
-        Multi-Agent DFT & Semiconductor Validation AI · Northumbria University
+<div class="main-header" style="
+    background-image: linear-gradient(rgba(0,20,40,0.82), rgba(0,30,20,0.88)),
+        url('https://images.unsplash.com/photo-1518770660439-4636190af475?w=1400&q=80');
+    background-size: cover;
+    background-position: center;
+    padding: 2rem 2.5rem;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+    border: 1px solid rgba(29,158,117,0.4);
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+">
+    <h2 style="margin:0;font-size:1.8rem;color:#ffffff;font-weight:600;letter-spacing:0.01em;">
+        🔬 SiliconMind v2.0
+    </h2>
+    <p style="margin:6px 0 0;color:rgba(255,255,255,0.75);font-size:0.92rem;letter-spacing:0.02em;">
+        Multi-Agent DFT &amp; Semiconductor Validation AI &nbsp;·&nbsp; Northumbria University
     </p>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+        <span style="background:rgba(29,158,117,0.25);border:1px solid rgba(29,158,117,0.5);color:#5de8b8;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">6 Specialist Agents</span>
+        <span style="background:rgba(29,158,117,0.25);border:1px solid rgba(29,158,117,0.5);color:#5de8b8;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">9 Domain Tools</span>
+        <span style="background:rgba(29,158,117,0.25);border:1px solid rgba(29,158,117,0.5);color:#5de8b8;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">Pinecone RAG</span>
+        <span style="background:rgba(29,158,117,0.25);border:1px solid rgba(29,158,117,0.5);color:#5de8b8;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">Verifier Loop</span>
+        <span style="background:rgba(29,158,117,0.25);border:1px solid rgba(29,158,117,0.5);color:#5de8b8;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">Live Research</span>
+    </div>
 </div>
 """, unsafe_allow_html=True)
 
