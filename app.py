@@ -21,76 +21,46 @@ st.set_page_config(page_title="SiliconMind", page_icon="🔬", layout="wide")
 
 st.markdown("""
 <style>
-.main-header {
-    background: linear-gradient(135deg, #0F6E56 0%, #1D9E75 100%);
-    padding: 1.5rem 2rem; border-radius: 12px;
-    margin-bottom: 1.5rem; color: white;
-}
-.agent-badge {
-    display: inline-block; padding: 3px 10px; border-radius: 20px;
-    font-size: 11px; font-weight: 600; margin-right: 6px;
-}
-.badge-atpg       { background:#FFF3CD; color:#856404; }
-.badge-mbist      { background:#D1ECF1; color:#0C5460; }
-.badge-scan_debug { background:#F8D7DA; color:#721C24; }
-.badge-jtag       { background:#D4EDDA; color:#155724; }
-.badge-research   { background:#E2D9F3; color:#432874; }
-.badge-general    { background:#E1F5EE; color:#0F6E56; }
-.tool-chip {
-    display: inline-block; background:#f0f2f6;
-    border: 1px solid #dee2e6; padding: 2px 8px;
-    border-radius: 10px; font-size: 11px; color:#495057; margin-right:4px;
-}
-.conf-high   { background:#D4EDDA; color:#155724; padding:4px 10px; border-radius:8px; font-size:12px; }
-.conf-medium { background:#FFF3CD; color:#856404; padding:4px 10px; border-radius:8px; font-size:12px; }
-.conf-low    { background:#F8D7DA; color:#721C24; padding:4px 10px; border-radius:8px; font-size:12px; }
-.conf-none   { background:#e9ecef; color:#495057; padding:4px 10px; border-radius:8px; font-size:12px; }
-.paper-card {
-    background:#f8f9fa; border-left:3px solid #1D9E75;
-    padding:10px 14px; border-radius:6px; margin:6px 0; font-size:13px;
-}
-.paper-card a { color:#0F6E56; font-weight:600; text-decoration:none; }
-.paper-card a:hover { text-decoration:underline; }
-.script-box {
-    background:#1e1e1e; color:#d4d4d4; padding:16px;
-    border-radius:8px; font-family:monospace; font-size:12px;
-    overflow-x:auto; white-space:pre; margin:8px 0;
-}
-/* Consistent message styling */
-[data-testid="stChatMessage"] table {
-    width:100%; border-collapse:collapse;
-    font-size:13px; margin:10px 0;
-}
-[data-testid="stChatMessage"] th {
-    background:#E1F5EE; color:#0F6E56;
-    padding:8px 12px; text-align:left;
-    font-weight:600; border:1px solid #c3e6d8;
-}
-[data-testid="stChatMessage"] td {
-    padding:7px 12px; border:1px solid #e0e0e0;
-    font-size:13px; vertical-align:top;
-}
-[data-testid="stChatMessage"] tr:nth-child(even) td {
-    background:#f8fffe;
-}
+.stApp { background-color: #010409; }
+.stApp > header { background-color: #0d1117; border-bottom: 1px solid #21262d; }
+section[data-testid="stSidebar"] { background-color: #0d1117 !important; border-right: 1px solid #21262d; }
+section[data-testid="stSidebar"] * { color: #c9d1d9 !important; }
+section[data-testid="stSidebar"] .stMarkdown h3 { color: #8b949e !important; font-size: 11px !important; text-transform: uppercase; letter-spacing: 0.08em; }
+section[data-testid="stSidebar"] hr { border-color: #21262d !important; }
+section[data-testid="stSidebar"] .stButton button { background: #161b22; border: 1px solid #30363d; color: #c9d1d9; border-radius: 6px; }
+section[data-testid="stSidebar"] .stButton button:hover { background: #21262d; border-color: #8b949e; }
+.stChatInput { background: #0d1117 !important; border-top: 1px solid #21262d !important; }
+.stChatInput textarea { background: #161b22 !important; border: 1px solid #30363d !important; border-radius: 8px !important; color: #c9d1d9 !important; font-size: 13px !important; }
+.stChatInput textarea::placeholder { color: #8b949e !important; }
+.stChatInput button { background: #1a7a5e !important; border-radius: 6px !important; }
+[data-testid="stChatMessage"] { background: transparent !important; }
+[data-testid="stChatMessage"] p { font-size: 13px !important; line-height: 1.6; color: #c9d1d9; }
 [data-testid="stChatMessage"] h1,
 [data-testid="stChatMessage"] h2,
-[data-testid="stChatMessage"] h3 {
-    font-size:15px; font-weight:600;
-    color:#0F6E56; margin:14px 0 6px;
-    border-bottom:1px solid #E1F5EE; padding-bottom:4px;
-}
-[data-testid="stChatMessage"] code {
-    background:#f0f7f4; color:#0F6E56;
-    padding:2px 6px; border-radius:4px;
-    font-size:12px; font-family:monospace;
-}
-[data-testid="stChatMessage"] hr {
-    border:none; border-top:1px solid #E1F5EE; margin:12px 0;
-}
-[data-testid="stChatMessage"] p {
-    font-size:14px; line-height:1.6; margin:6px 0;
-}
+[data-testid="stChatMessage"] h3 { font-size: 13px !important; font-weight: 600 !important; color: #58a6ff !important; margin: 12px 0 4px !important; border-bottom: 1px solid #21262d !important; padding-bottom: 4px !important; }
+[data-testid="stChatMessage"] table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 8px 0; }
+[data-testid="stChatMessage"] th { background: #161b22; color: #58a6ff; padding: 6px 10px; text-align: left; font-weight: 600; border: 1px solid #30363d; }
+[data-testid="stChatMessage"] td { padding: 6px 10px; border: 1px solid #21262d; font-size: 12px; vertical-align: top; color: #c9d1d9; }
+[data-testid="stChatMessage"] tr:nth-child(even) td { background: #0d1117; }
+[data-testid="stChatMessage"] code { background: #161b22; color: #79c0ff; padding: 1px 5px; border-radius: 4px; font-size: 12px; font-family: monospace; border: 1px solid #30363d; }
+[data-testid="stChatMessage"] hr { border: none; border-top: 1px solid #21262d; margin: 10px 0; }
+.agent-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; margin-right: 4px; }
+.badge-atpg       { background: #2b1e0d; color: #d29922; border: 1px solid #7a4e1a; }
+.badge-mbist      { background: #0d2b28; color: #3fb9aa; border: 1px solid #1a6a5e; }
+.badge-scan_debug { background: #2b0d0d; color: #f85149; border: 1px solid #7a1a1a; }
+.badge-jtag       { background: #0d2b1e; color: #3fb950; border: 1px solid #1a7a5e; }
+.badge-research   { background: #1e0d2b; color: #a371f7; border: 1px solid #5a2b8a; }
+.badge-general    { background: #0d1e2b; color: #58a6ff; border: 1px solid #1a5090; }
+.tool-chip { display: inline-block; background: #161b22; border: 1px solid #30363d; padding: 2px 7px; border-radius: 4px; font-size: 10px; color: #8b949e; margin-right: 4px; }
+.conf-high   { background: #0d2b1e; color: #3fb950; padding: 2px 8px; border-radius: 4px; font-size: 11px; border: 1px solid #1a7a5e; }
+.conf-medium { background: #2b1e0d; color: #d29922; padding: 2px 8px; border-radius: 4px; font-size: 11px; border: 1px solid #7a4e1a; }
+.conf-low    { background: #2b0d0d; color: #f85149; padding: 2px 8px; border-radius: 4px; font-size: 11px; border: 1px solid #7a1a1a; }
+.conf-none   { background: #161b22; color: #8b949e; padding: 2px 8px; border-radius: 4px; font-size: 11px; border: 1px solid #30363d; }
+.paper-card { background: #0d1117; border-left: 3px solid #1a7a5e; padding: 8px 12px; border-radius: 4px; margin: 4px 0; font-size: 12px; border-top: 1px solid #21262d; border-right: 1px solid #21262d; border-bottom: 1px solid #21262d; }
+.paper-card a { color: #58a6ff; font-weight: 600; text-decoration: none; }
+.paper-card a:hover { text-decoration: underline; }
+.script-box { background: #010409; color: #79c0ff; padding: 14px 16px; border-radius: 6px; font-family: monospace; font-size: 11px; overflow-x: auto; white-space: pre; margin: 8px 0; border: 1px solid #21262d; }
+.stMarkdown p { color: #c9d1d9; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -119,7 +89,7 @@ st.markdown("""
     box-shadow: 0 4px 24px rgba(0,0,0,0.4);
 ">
     <h2 style="margin:0;font-size:1.8rem;color:#ffffff;font-weight:600;letter-spacing:0.01em;">
-        🔬 SiliconMind v2.0
+        🔬 SiliconMind
     </h2>
     <p style="margin:6px 0 0;color:rgba(255,255,255,0.75);font-size:0.92rem;letter-spacing:0.02em;">
         Multi-Agent DFT &amp; Semiconductor Validation AI &nbsp;·&nbsp; Northumbria University
