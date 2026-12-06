@@ -131,3 +131,4 @@ def get_doc_count() -> int:
         return ns.get("vector_count", 0)
     except Exception:
         return 0
+
