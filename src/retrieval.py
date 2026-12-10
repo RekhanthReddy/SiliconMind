@@ -1,7 +1,7 @@
 """
 SiliconMind Retrieval — v2.0
 ─────────────────────────────
-Sprint 2: Confidence scoring stolen from ORAssistant.
+Sprint 2: Confidence scoring adapted from ORAssistant.
 Every answer now signals whether it came from your documents or general knowledge.
 """
 

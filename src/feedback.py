@@ -1,7 +1,7 @@
 """
 SiliconMind Feedback Logger
 ────────────────────────────
-Sprint 2: Thumbs up/down rating system (stolen from ORAssistant).
+Sprint 2: Thumbs up/down rating system (adapted from ORAssistant).
 Stores ratings in a local SQLite DB — becomes your quality dataset over time.
 """
 

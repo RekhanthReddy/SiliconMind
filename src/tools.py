@@ -1,8 +1,8 @@
 """
 SiliconMind Tools  — v2.0
 ─────────────────────────
-Sprint 1: analyse_netlist, parse_fault_report  (stolen + improved from DFTAgent)
-Sprint 2: confidence scoring in retrieve()     (stolen from ORAssistant)
+Sprint 1: analyse_netlist, parse_fault_report  (adapted and extended from DFTAgent)
+Sprint 2: confidence scoring in retrieve()     (adapted from ORAssistant)
 Sprint 3: compare_fault_models, generate_tessent_script  (original, no competitor has these)
 """
 
@@ -104,7 +104,7 @@ TOOLS = [
         }
     },
 
-    # ── Sprint 1: stolen + greatly improved from DFTAgent ─────────
+    # ── Sprint 1: adapted and extended from DFTAgent ─────────
     {
         "name": "analyse_netlist",
         "description": (
@@ -421,7 +421,7 @@ def fetch_paper_summary(url: str) -> dict:
 
 
 # ═══════════════════════════════════════════════════════════════════
-# SPRINT 1 — Netlist analysis (stolen + greatly improved from DFTAgent)
+# SPRINT 1 — Netlist analysis (adapted and extended from DFTAgent)
 # ═══════════════════════════════════════════════════════════════════
 
 def analyse_netlist(netlist_text: str, file_format: str = "auto") -> dict:
@@ -552,7 +552,7 @@ def analyse_netlist(netlist_text: str, file_format: str = "auto") -> dict:
 
 
 # ═══════════════════════════════════════════════════════════════════
-# SPRINT 1 — Fault report parser (stolen + greatly improved from DFTAgent)
+# SPRINT 1 — Fault report parser (adapted and extended from DFTAgent)
 # ═══════════════════════════════════════════════════════════════════
 
 def parse_fault_report(report_text: str, tool_hint: str = "auto") -> dict:
