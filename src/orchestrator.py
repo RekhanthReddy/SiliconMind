@@ -117,6 +117,98 @@ Respond with ONLY a JSON object: {"agent": "<agent_name>", "confidence": <0.0-1.
 No explanation, no preamble."""
 
 
+# ── Detector prompt (shared by the app and ablation_detector.py) ──────────────
+DETECTOR_DOCS_LIMIT = 12000   # max characters of retrieved text shown to the Detector
+
+
+def build_detector_prompt(question: str, answer: str, agent: str, context=None) -> str:
+    """Build the Detector prompt.
+
+    context=None reproduces the original (pre-December 2026) prompt exactly, without documents.
+    context=str (possibly empty) adds the retrieved documents and a fourth EVIDENCE criterion.
+    """
+    if context is None:
+        return f"""You are a senior DFT engineer with 20 years experience reviewing an AI-generated answer.
+
+QUESTION: {question}
+
+ANSWER: {answer}
+
+AGENT: {agent}
+
+Evaluate on three criteria:
+1. DOMAIN ACCURACY — Are all Tessent commands and DFT terminology correct? Flag any hallucinated commands.
+2. COMPLETENESS — Does the answer fully address the question?
+3. GROUNDING — Is the answer based on real DFT knowledge or does it feel generic?
+
+Respond in this exact JSON format only:
+{{"pass": true or false, "score": integer 1-10, "critique": "one sentence summary", "issues": ["issue 1", "issue 2"]}}
+
+Pass = true if score >= 7 and no critical Tessent command errors."""
+
+    docs = context.strip()[:DETECTOR_DOCS_LIMIT] if context and context.strip() \
+        else "(No documents were retrieved for this question.)"
+    return f"""You are a senior DFT engineer with 20 years experience reviewing an AI-generated answer.
+
+QUESTION: {question}
+
+RETRIEVED DOCUMENTS (from the engineer's knowledge base):
+{docs}
+END OF DOCUMENTS
+
+ANSWER: {answer}
+
+AGENT: {agent}
+
+Evaluate on four criteria:
+1. DOMAIN ACCURACY — Are all Tessent commands and DFT terminology correct? Flag any hallucinated commands.
+2. COMPLETENESS — Does the answer fully address the question?
+3. GROUNDING — Is the answer based on real DFT knowledge or does it feel generic?
+4. EVIDENCE — Are the answer's specific claims and Tessent commands supported by, or at least consistent with, the retrieved documents? Do not fail an answer only because the documents do not cover the topic; fail it if it contradicts them.
+
+Respond in this exact JSON format only:
+{{"pass": true or false, "score": integer 1-10, "critique": "one sentence summary", "issues": ["issue 1", "issue 2"]}}
+
+Pass = true if score >= 7, no critical Tessent command errors and no contradiction with the retrieved documents."""
+
+
+def run_detector(client, prompt: str, model: str = "claude-sonnet-4-6", max_tokens: int = 2000) -> dict:
+    """Call the Detector.
+
+    Fixes (December 2026):
+    - max_tokens raised from 500 to 2000: long replies listing many issues were being cut off,
+      which made the JSON unreadable;
+    - the JSON object is extracted from the reply even if there is text around it;
+    - a failed call or unreadable reply counts as a FAIL (score 0), not an automatic pass,
+      and is flagged with "error": True so it can be counted.
+    """
+    import json as _json
+    text = ""
+    try:
+        response = client.messages.create(
+            model=model,
+            max_tokens=max_tokens,
+            messages=[{"role": "user", "content": prompt}]
+        )
+        text = response.content[0].text.strip()
+        truncated = getattr(response, "stop_reason", "") == "max_tokens"
+        text = text.replace("```json", "").replace("```", "").strip()
+        start, end = text.find("{"), text.rfind("}")
+        r = _json.loads(text[start:end + 1] if start != -1 and end > start else text)
+        return {
+            "pass":      bool(r.get("pass", False)),
+            "score":     int(float(r.get("score", 0))),
+            "critique":  str(r.get("critique", "")),
+            "issues":    list(r.get("issues", [])),
+            "error":     False,
+            "truncated": truncated,
+        }
+    except Exception as e:
+        return {"pass": False, "score": 0, "critique": f"Detection failed: {e}",
+                "issues": ["Detector error: answer could not be verified"], "error": True,
+                "raw": text[:3000]}
+
+
 class Orchestrator:
     def __init__(self):
         self.client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY"))
@@ -241,7 +333,7 @@ class Orchestrator:
             iteration += 1
 
             # Run Detector
-            detector_result = self._detect(current_question, answer, agent_name)
+            detector_result = self._detect(current_question, answer, agent_name, local_context)
 
             # Track best answer by score
             if detector_result["score"] > best_score:
@@ -334,38 +426,14 @@ class Orchestrator:
             }
         }
         
-    def _detect(self, question: str, answer: str, agent: str) -> dict:
-        """Detector Agent — checks if answer is grounded and accurate."""
-        prompt = f"""You are a senior DFT engineer with 20 years experience reviewing an AI-generated answer.
+    def _detect(self, question: str, answer: str, agent: str, context: str = "") -> dict:
+        """Detector Agent — checks if the answer is accurate and consistent with the retrieved documents.
 
-QUESTION: {question}
-
-ANSWER: {answer}
-
-AGENT: {agent}
-
-Evaluate on three criteria:
-1. DOMAIN ACCURACY — Are all Tessent commands and DFT terminology correct? Flag any hallucinated commands.
-2. COMPLETENESS — Does the answer fully address the question?
-3. GROUNDING — Is the answer based on real DFT knowledge or does it feel generic?
-
-Respond in this exact JSON format only:
-{{"pass": true or false, "score": integer 1-10, "critique": "one sentence summary", "issues": ["issue 1", "issue 2"]}}
-
-Pass = true if score >= 7 and no critical Tessent command errors."""
-
-        try:
-            import json as _json
-            response = self.client.messages.create(
-                model="claude-sonnet-4-6",
-                max_tokens=500,
-                messages=[{"role": "user", "content": prompt}]
-            )
-            text = response.content[0].text.strip()
-            text = text.replace("```json", "").replace("```", "").strip()
-            return _json.loads(text)
-        except Exception as e:
-            return {"pass": True, "score": 7, "critique": f"Detection skipped: {e}", "issues": []}
+        Since December 2026 the Detector also receives the documents retrieved from Pinecone
+        (context), and a Detector error counts as a fail instead of an automatic pass.
+        """
+        prompt = build_detector_prompt(question, answer, agent, context=context)
+        return run_detector(self.client, prompt)
 
     def _resolve(self, question: str, answer: str, critique: str, issues: list, agent: str) -> str:
         """Resolver Agent — reformulates question with extra context when Detector fails."""

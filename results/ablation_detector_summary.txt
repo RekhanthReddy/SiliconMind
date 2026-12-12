@@ -1,0 +1,31 @@
+Detector ablation: original prompt (no documents) vs prompt with retrieved documents
+Answers analysed: 30   Detector calls: 180   errors: no_docs=0, with_docs=1 (excluded)
+
+All answers (n = 30)
+  no_docs    pass rate  47.8% of calls   mean score 6.37   answers failed by majority 16/30
+  with_docs  pass rate  48.3% of calls   mean score 6.16   answers failed by majority 15/30
+
+Poor answers (judge <= 2) (n = 7)
+  no_docs    pass rate  28.6% of calls   mean score 5.24   answers failed by majority 5/7
+  with_docs  pass rate  42.9% of calls   mean score 5.43   answers failed by majority 4/7
+
+Adequate answers (judge = 3) (n = 8)
+  no_docs    pass rate  37.5% of calls   mean score 6.12   answers failed by majority 5/8
+  with_docs  pass rate  33.3% of calls   mean score 5.38   answers failed by majority 5/8
+
+Good answers (judge >= 4) (n = 15)
+  no_docs    pass rate  62.2% of calls   mean score 7.02   answers failed by majority 6/15
+  with_docs  pass rate  59.1% of calls   mean score 6.93   answers failed by majority 6/15
+
+Paired Wilcoxon on mean Detector score per answer: no_docs 6.37 vs with_docs 6.18, W = 69.0, p = 0.2870
+Spearman, Detector score vs judge score (no_docs): rho = 0.499, p = 0.0050
+Spearman, Detector score vs judge score (with_docs): rho = 0.462, p = 0.0101
+
+Poor answers, per question (mean score; passes out of calls):
+  Q25:  no_docs 3.7 (0/3 pass)  with_docs 4.0 (0/3 pass)
+  Q30:  no_docs 4.0 (0/3 pass)  with_docs 4.0 (0/3 pass)
+  Q31:  no_docs 4.0 (0/3 pass)  with_docs 8.0 (3/3 pass)
+  Q44:  no_docs 4.0 (0/3 pass)  with_docs 3.0 (0/3 pass)
+  Q83:  no_docs 5.0 (0/3 pass)  with_docs 4.0 (0/3 pass)
+  Q92:  no_docs 8.0 (3/3 pass)  with_docs 7.0 (3/3 pass)
+  Q100:  no_docs 8.0 (3/3 pass)  with_docs 8.0 (3/3 pass)
